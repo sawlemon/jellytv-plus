@@ -396,6 +396,9 @@ html:not(.layout-tv) .alphaPicker-fixed-right .MuiToggleButton-root:hover {
   color: var(--jtv-accent-text) !important;
   background: transparent !important;
 }
+/* Jellyfin pins the bar just below its own app bar. This one is taller, so follow the height
+   jellytv-plus.js measures into --jtv-appbar-h (otherwise it runs into the library toolbar). */
+html:not(.layout-tv) .alphaPicker-fixed-right { top: calc(var(--jtv-appbar-h, 132px) + 12px) !important; }
 
 /* ───────────────────────── Legacy header (TV / legacy layout) ───────────────────────── */
 
@@ -1611,6 +1614,46 @@ html:not(.layout-tv) .jtv-hero-dot i {
 html:not(.layout-tv) .jtv-hero-dot.is-active i { animation: jtv-dot-fill var(--jtv-hero-interval, 8000ms) linear forwards; }
 @keyframes jtv-dot-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
+/* touch screens: a finger needs more than 8px, so each dot gets a 32px-tall hit area.
+   The pill is drawn by ::before and the fill is wiped in with clip-path, so it keeps its rounded ends. */
+@media (hover: none) and (pointer: coarse) {
+  html:not(.layout-tv) .jtv-hero-dots { margin-bottom: -12px; }
+  html:not(.layout-tv) .jtv-hero-dot {
+    width: 18px;
+    height: 32px;
+    padding: 12px 5px;
+    background: transparent;
+    overflow: visible;
+  }
+  html:not(.layout-tv) .jtv-hero-dot.is-active { width: 54px; background: transparent; }
+  html:not(.layout-tv) .jtv-hero-dot::before {
+    content: "";
+    position: absolute;
+    left: 5px; right: 5px;
+    top: 12px; bottom: 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.45);
+  }
+  html:not(.layout-tv) .jtv-hero-dot.is-active::before { background: rgba(255, 255, 255, 0.35); }
+  html:not(.layout-tv) .jtv-hero-dot i {
+    top: 12px; bottom: 12px;
+    left: 5px; right: 5px;
+    width: auto;
+    border-radius: 999px;
+    transform: none;
+    clip-path: inset(0 100% 0 0 round 999px);
+  }
+  html:not(.layout-tv) .jtv-hero-dot.is-active i { animation: jtv-dot-wipe var(--jtv-hero-interval, 8000ms) linear forwards; }
+  /* card corner buttons (Play): 32px is too small for a finger */
+  html:not(.layout-tv) .cardOverlayButton-br .cardOverlayButton { width: 42px !important; height: 42px !important; padding: 9px !important; }
+  html:not(.layout-tv) .cardOverlayButton-br svg,
+  html:not(.layout-tv) .cardOverlayButton-br .material-icons { font-size: 22px !important; }
+}
+@keyframes jtv-dot-wipe {
+  from { clip-path: inset(0 100% 0 0 round 999px); }
+  to { clip-path: inset(0 0 0 0 round 999px); }
+}
+
 /* iPad portrait / small laptops */
 @media (max-width: 999px) and (orientation: portrait) {
   html:not(.layout-tv) .jtv-hero { height: 70vh; height: 70svh; }
@@ -1654,6 +1697,16 @@ html:not(.layout-tv) .jtv-hero-dot.is-active i { animation: jtv-dot-fill var(--j
 
 html:not(.layout-tv) #indexPage,
 html:not(.layout-tv) .homeSectionsContainer { background: var(--jtv-bg) !important; }
+
+/* empty libraries: Jellyfin squeezes "Nothing here." into a narrow column that wraps every few words */
+html:not(.layout-tv) .itemsContainer > .noItemsMessage {
+  width: 100% !important;
+  max-width: 34em !important;
+  margin: 0 auto !important;
+  padding-left: 20px;
+  padding-right: 20px;
+  box-sizing: border-box;
+}
 
 /* ───────────────────────── Login ───────────────────────── */
 
@@ -1974,6 +2027,13 @@ html:not(.layout-tv) .videoOsdBottom .osdVolumeSlider::-webkit-slider-thumb { op
 html:not(.layout-tv) .videoOsdBottom .osdVolumeSlider::-moz-range-thumb { opacity: 0; }
 html:not(.layout-tv) .videoOsdBottom .osdVolumeSlider:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 999px; }
 html:not(.layout-tv) .videoOsdBottom.videoOsdBottom-hidden .volumeButtons { pointer-events: none; }
+/* Phones hide Jellyfin's volume controls (mobile browsers cannot set volume). Do not keep their
+   empty capsule, nor the header room saved for it. */
+html:not(.layout-tv) .videoOsdBottom .volumeButtons:has(.buttonMute.hide):has(.osdVolumeSliderContainer.hide) { display: none !important; }
+html:not(.layout-tv) body:has(.videoOsdBottom .volumeButtons .buttonMute.hide):has(.videoOsdBottom .volumeButtons .osdVolumeSliderContainer.hide) .osdHeader .headerRight,
+html:not(.layout-tv) body:has(.videoOsdBottom .volumeButtons .buttonMute.hide):has(.videoOsdBottom .volumeButtons .osdVolumeSliderContainer.hide) .videoOsd-appBar > .MuiBox-root {
+  margin-right: 0 !important;
+}
 
 /* Hide Jellyfin's separate volume popup; keep the player slider and mute button. */
 html:not(.layout-tv) .volumeOsd { display: none !important; }
@@ -2114,7 +2174,8 @@ html:not(.layout-tv) #listChildrenCollapsible .listItem .listItemBody { border-b
   html:not(.layout-tv) .MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiTypography-h2 { font-size: 28px !important; }
   html:not(.layout-tv) .MuiAppBar-root > .MuiToolbar-root:first-child > button.MuiIconButton-root { margin-left: 112px !important; width: 42px; height: 42px; }
 
-  /* floating Liquid Glass tab bar built from the (always-mounted) navigation drawer */
+  /* floating Liquid Glass tab bar built from the (always-mounted) navigation drawer.
+     jellytv-plus.js keeps that drawer from flipping "open" when a tab is tapped. */
   html:not(.layout-tv) body:has(.MuiDrawer-modal a[href="#/home"]) .MuiAppBar-root > .MuiToolbar-root:first-child > button.MuiIconButton-root { display: none !important; }
   html:not(.layout-tv) .MuiDrawer-modal:has(a[href="#/home"]) {
     visibility: visible !important;
@@ -2123,11 +2184,15 @@ html:not(.layout-tv) #listChildrenCollapsible .listItem .listItemBody { border-b
     height: 0 !important;
     pointer-events: none;
   }
-  html:not(.layout-tv) .MuiDrawer-modal:has(a[href="#/home"]) .MuiBackdrop-root { display: none !important; }
+  /* Android: the strip that opens the drawer with an edge swipe would sit under the bar's left edge */
+  html:not(.layout-tv) body [class*="SwipeArea-root"] { display: none !important; }
+  /* only shown while the drawer is open (hidden by Jellyfin otherwise), so that state can still be dismissed */
+  html:not(.layout-tv) .MuiDrawer-modal:has(a[href="#/home"]) .MuiBackdrop-root { pointer-events: auto; }
   html:not(.layout-tv) .MuiDrawer-modal:has(a[href="#/home"]) .MuiDrawer-paper {
     visibility: visible !important;
     transform: none !important;
-    pointer-events: auto;
+    /* Jellyfin keeps the drawer "closed" under the bar and sets pointer-events: none inline */
+    pointer-events: auto !important;
     position: fixed !important;
     top: auto !important;
     left: 16px !important;
@@ -2194,6 +2259,12 @@ html:not(.layout-tv) #listChildrenCollapsible .listItem .listItemBody { border-b
   html:not(.layout-tv) body:has(#loginPage:not(.hide)) .MuiDrawer-modal { display: none !important; }
   /* keep content clear of the tab bar */
   html:not(.layout-tv) .mainAnimatedPage:not(#videoOsdPage) { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)) !important; }
+  /* on short phones the A–Z bar would end under the tab bar: let it scroll inside instead */
+  html:not(.layout-tv) .alphaPicker-fixed-right > .MuiPaper-root {
+    max-height: calc(100vh - var(--jtv-appbar-h, 180px) - 24px - 104px - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - var(--jtv-appbar-h, 180px) - 24px - 104px - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+  }
 
   /* cards: Continue Watching tiles with the next one peeking in */
   html:not(.layout-tv) .overflowBackdropCard { width: 68vw !important; }
@@ -2236,6 +2307,10 @@ html:not(.layout-tv) #listChildrenCollapsible .listItem .listItemBody { border-b
   html:not(.layout-tv) #listChildrenCollapsible .itemsContainer::-webkit-scrollbar { display: none; }
   html:not(.layout-tv) .itemDetailPage .detailPagePrimaryContent { padding-left: 20px !important; padding-right: 20px !important; }
   html:not(.layout-tv) .itemDetailPage .overview { font-size: 16px !important; }
+  /* Audio / Subtitles rows: 44px for a finger. The select stretches to the full row height; the browser
+     keeps its text centred, so nothing moves. */
+  html:not(.layout-tv) .itemDetailPage .trackSelections .selectContainer { min-height: 44px; align-items: center; }
+  html:not(.layout-tv) .itemDetailPage .trackSelections .detailTrackSelect:not([disabled]) { align-self: stretch; }
 
   /* season row: tall iOS episode cards */
   html:not(.layout-tv) #listChildrenCollapsible .listItem { width: 66vw; min-width: 0; height: 60vw; margin-right: 14px !important; }
@@ -2266,6 +2341,14 @@ html:not(.layout-tv) #listChildrenCollapsible .listItem .listItemBody { border-b
   html:not(.layout-tv) .videoOsdBottom .buttons { justify-content: space-between; }
   html:not(.layout-tv) .videoOsdBottom .buttons .paper-icon-button-light { width: 42px; height: 42px; margin: 0 2px !important; }
   html:not(.layout-tv) .videoOsdBottom .osdControls { padding: 0 20px calc(18px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* Jellyfin loads the video player's stylesheet the first time you play something. One of its rules,
+   meant for the player's own header, also hides the favorite (heart) button on every movie and show
+   page on phones, until the page is reloaded. Bring the button back. (Jellyfin's own "hide" class
+   still wins, so the button stays hidden where Jellyfin hides it on purpose.) */
+@media (max-width: 30em) {
+  html:not(.layout-tv) .itemDetailPage .mainDetailButtons .btnUserRating:not(.hide) { display: flex !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
