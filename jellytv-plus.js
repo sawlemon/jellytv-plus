@@ -362,10 +362,23 @@
     } else if (button.parentNode !== toolbar) {
       toolbar.prepend(button);
     }
+    scheduleMeasure();
+  }
+
+  // Jellyfin pins its A–Z bar below its own app bar; publish the real height for the CSS (--jtv-appbar-h)
+  var measureTimer = null;
+  function scheduleMeasure() {
+    if (!measureTimer) measureTimer = setTimeout(measure, 150);
+  }
+  function measure() {
+    measureTimer = null;
+    var bar = document.querySelector('.MuiAppBar-root');
+    if (bar) document.documentElement.style.setProperty('--jtv-appbar-h', Math.round(bar.getBoundingClientRect().height) + 'px');
   }
 
   window.addEventListener('hashchange', update);
   window.addEventListener('popstate', update);
+  window.addEventListener('resize', scheduleMeasure);
   new MutationObserver(update).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   update();
@@ -530,4 +543,103 @@
   } catch (e) {
     /* storage unavailable: keep Jellyfin defaults */
   }
+})();
+
+/*
+ * Phone tab bar. Below 600px the CSS turns Jellyfin's navigation drawer into an always-visible
+ * bottom tab bar, but Jellyfin still treats that drawer as closed. A tap on a tab also reaches the
+ * handler that toggles the drawer, which would leave it "open" behind the bar: page scroll locked,
+ * focus trapped in the bar, the app hidden from screen readers. On a phone the tap is passed to
+ * the tab's link only, and a drawer that opens some other way is closed again.
+ */
+(function () {
+  'use strict';
+  if (window.__jellyTvPlusTabBar) return;
+  window.__jellyTvPlusTabBar = true;
+
+  var COOLDOWN_MS = 600; // longer than Jellyfin's drawer animation, so closing is not read as opening
+  var closedAt = 0;
+
+  function phone() {
+    return !document.documentElement.classList.contains('layout-tv') && window.matchMedia('(max-width: 600px)').matches;
+  }
+
+  // Jellyfin keeps the drawer mounted on every page while signed in, below its "md" breakpoint
+  function drawer() {
+    var modal = document.querySelector('.MuiDrawer-modal');
+    var paper = modal && modal.querySelector('.MuiDrawer-paper');
+    if (!paper || !paper.querySelector('a[href="#/home"]')) return null;
+    // Jellyfin wraps the tab list in a div whose click and keydown handlers toggle the drawer
+    return { modal: modal, paper: paper, wrapper: paper.querySelector('[role="presentation"]') };
+  }
+
+  function reactProps(el) {
+    if (!el) return null;
+    var keys = Object.keys(el);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].indexOf('__reactProps$') === 0) return el[keys[i]];
+    }
+    return null;
+  }
+
+  // React reads an element's handlers from its props when the event reaches it, after this capture listener
+  function silence(wrapper, name) {
+    var props = reactProps(wrapper);
+    if (!props || typeof props[name] !== 'function') return false;
+    props[name] = function () {};
+    return true;
+  }
+
+  ['click', 'keydown'].forEach(function (type) {
+    document.addEventListener(type, function (e) {
+      if (!phone()) return;
+      var p = drawer();
+      if (!p || !p.paper.contains(e.target)) return;
+      if (silence(p.wrapper, type === 'click' ? 'onClick' : 'onKeyDown')) return;
+      // no React props to lean on: keep the event from Jellyfin and follow the link ourselves
+      e.stopPropagation();
+      if (type !== 'click') return;
+      var link = e.target.closest('a[href]');
+      if (!link) return;
+      e.preventDefault();
+      location.hash = link.getAttribute('href').slice(1);
+    }, true);
+  });
+
+  function isOpen(p) {
+    var backdrop = p.modal.querySelector('.MuiBackdrop-root');
+    return !!backdrop && backdrop.style.visibility !== 'hidden';
+  }
+
+  // clicking the backdrop is how Jellyfin's own drawer closes
+  function close(p) {
+    var backdrop = p.modal.querySelector('.MuiBackdrop-root');
+    if (backdrop) backdrop.click();
+    closedAt = Date.now();
+    setTimeout(settle, COOLDOWN_MS + 50);
+  }
+
+  function dialogOpen(modal) {
+    var modals = document.body.querySelectorAll(':scope > .MuiModal-root:not([aria-hidden="true"])');
+    for (var i = 0; i < modals.length; i++) {
+      if (modals[i] !== modal) return true;
+    }
+    return false;
+  }
+
+  function settle() {
+    var p = drawer();
+    if (!p || !phone() || Date.now() - closedAt < COOLDOWN_MS) return;
+    if (isOpen(p)) { close(p); return; }
+    // the bar is always on screen, so Jellyfin's closed-drawer flag must not hide it from screen readers
+    if (p.modal.getAttribute('aria-hidden') === 'true' && !dialogOpen(p.modal)) p.modal.setAttribute('aria-hidden', 'false');
+  }
+
+  new MutationObserver(settle).observe(document.body, { childList: true, attributes: true, attributeFilter: ['style'] });
+  window.addEventListener('hashchange', settle);
+  window.addEventListener('resize', settle);
+  document.addEventListener('pointerdown', settle, true);
+  document.addEventListener('keydown', settle, true);
+  document.addEventListener('touchstart', settle, true);
+  settle();
 })();

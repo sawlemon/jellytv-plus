@@ -31,11 +31,16 @@ The screenshots use free, openly licensed films from the
 - **"Jelly TV+" at the top** instead of the Jellyfin logo, in Apple's own font on Apple devices.
 - **See-through "glass" buttons and menus**, like the newest Apple designs.
 - **A floating menu bar** (Home, Favorites, Movies, Shows…) at the top on computers and iPads,
-  and at the bottom on iPhones.
+  and at the bottom on phones, where it stays easy to tap on every page.
 - **Movie and show pages** with full-screen artwork, the title logo, and a white Play button.
 - **Episodes shown as a row of picture cards**, like the Apple TV app.
 - **A cleaner video player** with big round buttons in the middle of the screen.
 - **Round cast photos**, rounded posters, and smooth hover and focus effects.
+- **Easy on touch screens.** On phones and tablets the Home banner dots and the small Play button
+  on each poster have a larger area for a finger. On phones the Audio and Subtitles rows of a movie
+  page are taller too.
+- **The favorite button stays put.** Jellyfin 12.2 hides the heart button on movie and show pages on
+  phones once you have played something, until you reload the page. Jelly TV+ brings it back.
 - **Quality labels under movie titles**, like `4K` or `1080p`, plus `DV` (Dolby Vision) or `HDR10`, on movie cards and in the Home banner
   when a movie has it. Jelly TV+ reads them from the movie file on your server. This part is in
   `jellytv-plus.js`, so it needs the plugin (see *Part 2* below).
@@ -47,8 +52,9 @@ There are two parts:
 1. **The look** (colors, buttons, layout). This is the file `jellytv-plus.css`.
 2. **The Home screen banner**. This is the file `jellytv-plus.js`. It needs one free plugin.
 
-You can install just part 1 if you like. Everything works without part 2; the Home screen
-simply starts with *Continue Watching* instead of the banner.
+You can install just part 1 if you like. On computers and tablets everything works without
+part 2; the Home screen simply starts with *Continue Watching* instead of the banner.
+On phones, install part 2 too (see *Good to know* below).
 
 ### Part 1: the look (2 minutes)
 
@@ -124,6 +130,10 @@ Delete everything in **Dashboard → General → Custom CSS**, and turn off or d
 
 ## Good to know
 
+- **Phones need both parts.** The bottom menu bar is built from Jellyfin's side menu, and the
+  script is what keeps that menu closed when you tap a tab. With only the CSS, tapping a tab
+  makes Jellyfin think its side menu is open, so the page stops scrolling until you tap outside
+  the bar.
 - **Fonts:** Apple devices show Apple's own font (SF Pro). Other devices use **Inter**, a very
   similar free font, loaded from Google Fonts.
 - **Icons:** the icons are Jellyfin's own, recolored to match. Apple's icons cannot be used here.
