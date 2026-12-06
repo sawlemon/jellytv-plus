@@ -207,7 +207,7 @@ html:not(.layout-tv) .MuiAppBar-root > .MuiToolbar-root:first-child > .jtv-back 
 html:not(.layout-tv) .jtv-back svg { width: 24px; height: 24px; }
 html:not(.layout-tv) .MuiAppBar-root > .MuiToolbar-root:first-child > .jtv-back:hover { background: var(--jtv-glass-hover); }
 html:not(.layout-tv) .jtv-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-html:not(.layout-tv) body:has(#videoOsdPage:not(.hide), .videoOsd-appBar) .MuiAppBar-root > .MuiToolbar-root:first-child > .jtv-back { display: none; }
+html:not(.layout-tv) body:has(#videoOsdPage:not(.hide)) .MuiAppBar-root > .MuiToolbar-root:first-child > .jtv-back { display: none; }
 
 /* Floating glass tab pill (iPad Apple TV) */
 html:not(.layout-tv) .MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root {
@@ -2349,6 +2349,24 @@ html:not(.layout-tv) #listChildrenCollapsible .listItem .listItemBody { border-b
    still wins, so the button stays hidden where Jellyfin hides it on purpose.) */
 @media (max-width: 30em) {
   html:not(.layout-tv) .itemDetailPage .mainDetailButtons .btnUserRating:not(.hide) { display: flex !important; }
+}
+
+/* Fit the top tabs between the brand/Back button and the header tools in compact landscape. */
+@media (min-width: 900px) and (max-width: 1100px) {
+  html:not(.layout-tv) .MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root { left: 130px; right: 220px; max-width: calc(100% - 350px); }
+  html:not(.layout-tv) .MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root > a.MuiButton-root { padding: 0 12px !important; }
+}
+
+@media (min-width: 601px) and (max-height: 500px) and (orientation: landscape) {
+  html:not(.layout-tv) .itemDetailPage .itemBackdrop { height: 78vh !important; min-height: 0; }
+  html:not(.layout-tv) .itemDetailPage .detailLogo { top: 12px !important; height: 100px !important; }
+  html:not(.layout-tv) .itemDetailPage .detailPageWrapperContainer { margin-top: -142px !important; }
+  html:not(.layout-tv) .itemDetailPage .itemName { font-size: 26px !important; }
+}
+
+@media (min-width: 601px) and (pointer: coarse) {
+  html:not(.layout-tv) .itemDetailPage .trackSelections .selectContainer { min-height: 44px; align-items: center; }
+  html:not(.layout-tv) .itemDetailPage .trackSelections .detailTrackSelect:not([disabled]) { align-self: stretch; }
 }
 
 @media (prefers-reduced-motion: reduce) {
