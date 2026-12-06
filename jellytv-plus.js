@@ -376,10 +376,51 @@
     if (bar) document.documentElement.style.setProperty('--jtv-appbar-h', Math.round(bar.getBoundingClientRect().height) + 'px');
   }
 
+  // The HTML player is mounted before Jellyfin opens /video and registers its stop-on-Back handler.
+  // If the user leaves during that gap, use a full navigation to cancel the old playback request.
+  // Keep the native exit (and resume reporting) when Jellyfin has already opened the player.
+  var videoRoute = /^#\/video(?:[/?]|$)/;
+  var startupPage = '';
+  var lastRoute = location.hash;
+  function pictureInPicture(video) {
+    return document.pictureInPictureElement === video || video.webkitPresentationMode === 'picture-in-picture';
+  }
+  function playbackNavigation() {
+    var hash = location.hash;
+    if (hash === lastRoute) return;
+    var previous = lastRoute;
+    lastRoute = hash;
+    if (document.documentElement.classList.contains('layout-tv')) return;
+    var video = document.querySelector('video.htmlvideoplayer');
+    if (!video || pictureInPicture(video) || videoRoute.test(hash)) { startupPage = ''; return; }
+    if (startupPage === previous) {
+      startupPage = '';
+      video.pause();
+      location.reload();
+    } else if (/^#\/video(?:[/?]|$)/.test(previous)) {
+      // Allow Jellyfin's normal stop first. Reload only if the same player was left behind.
+      setTimeout(function () {
+        if (!videoRoute.test(location.hash) && video.isConnected && !pictureInPicture(video)) {
+          video.pause();
+          location.reload();
+        }
+      }, 1000);
+    }
+  }
+
+  window.addEventListener('hashchange', playbackNavigation);
+  window.addEventListener('popstate', playbackNavigation);
   window.addEventListener('hashchange', update);
   window.addEventListener('popstate', update);
   window.addEventListener('resize', scheduleMeasure);
-  new MutationObserver(update).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(function () {
+    // React Router can change the hash with pushState, which emits neither navigation event.
+    playbackNavigation();
+    if (!videoRoute.test(lastRoute)) {
+      startupPage = document.querySelector('.videoPlayerContainer-onTop video.htmlvideoplayer') ? lastRoute : '';
+    }
+    update();
+  }).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   update();
 })();
