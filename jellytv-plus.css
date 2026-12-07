@@ -1698,6 +1698,9 @@ html:not(.layout-tv) .jtv-hero-dot.is-active i { animation: jtv-dot-fill var(--j
 html:not(.layout-tv) #indexPage,
 html:not(.layout-tv) .homeSectionsContainer { background: var(--jtv-bg) !important; }
 
+/* Keep horizontal overflow inside the individual shelves, not the Home tab. */
+html:not(.layout-tv) #indexPage #homeTab { overflow-x: clip; }
+
 /* empty libraries: Jellyfin squeezes "Nothing here." into a narrow column that wraps every few words */
 html:not(.layout-tv) .itemsContainer > .noItemsMessage {
   width: 100% !important;
